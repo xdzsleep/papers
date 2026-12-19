@@ -10,6 +10,6 @@
 
 ## 收录会议
 
-ICML、ACL、ISSTA、CCS、SIGMOD、KDD、IJCAI、ICME、ICWSM、ICMR、MobileHCI、ICSME。
+ICML、ACL、ISSTA、CCS、KDD、IJCAI、ICME、ICWSM、ICMR、MobileHCI、ICSME。
 
 > 注：页面中的日期与政策基于截至 2026-12-20 的公开 CFP 信息整理，具体时间（尤其是 AoE / UTC 换算与后续修订）请以各会议官方页面为准。

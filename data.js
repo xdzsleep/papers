@@ -112,24 +112,6 @@ window.CONFERENCES = [
     url: "https://www.icwsm.org/"
   },
   {
-    id: "sigmod-2027",
-    name: "SIGMOD 2027",
-    fullName: "ACM SIGMOD/PODS International Conference on Management of Data",
-    area: "Database",
-    track: "Demo / Industrial (Research Round 4 已截止)",
-    abstractDeadline: "2027-01-11",
-    deadline: "2027-01-15",
-    deadlineLabel: "2027-01-15 (Demo 预估)",
-    confDates: "2027-06-13 ~ 06-18 · Huntington Beach",
-    policyType: "cap",
-    policyBadge: "限投 10 篇/年",
-    restrictions: "Research Track Round 4 已于 2026-10-17 截止。无强制互惠审稿、无投稿费；全部轮次累计最多投 10 篇（第 11 篇起 Desk Reject）。",
-    maxSubNote: "10 篇 / 年",
-    maxSubDetail: "0 投稿费；Research Track Round 4 已截止",
-    repo: null,
-    url: "https://sigmod.org/"
-  },
-  {
     id: "icml-2027",
     name: "ICML 2027",
     fullName: "International Conference on Machine Learning",
