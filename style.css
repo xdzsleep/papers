@@ -276,6 +276,24 @@ td {
   font-weight: 600;
 }
 
+.ccf-tag {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.ccf-tag.ccf-a {
+  background: rgba(220, 38, 38, 0.12);
+  color: var(--danger-text);
+}
+
+.ccf-tag.ccf-b {
+  background: var(--cap-bg);
+  color: var(--cap-text);
+}
+
 .conf-full {
   margin-top: 3px;
   font-size: 12px;

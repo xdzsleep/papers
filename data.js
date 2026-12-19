@@ -5,6 +5,7 @@
 window.CONFERENCES = [
   {
     id: "icme-2027",
+    ccf: "B",
     name: "ICME 2027",
     fullName: "IEEE International Conference on Multimedia and Expo",
     area: "Multimedia",
@@ -23,6 +24,7 @@ window.CONFERENCES = [
   },
   {
     id: "acl-2027",
+    ccf: "A",
     name: "ACL 2027",
     fullName: "Annual Meeting of the Association for Computational Linguistics (via ARR)",
     area: "NLP",
@@ -41,6 +43,7 @@ window.CONFERENCES = [
   },
   {
     id: "issta-2027",
+    ccf: "A",
     name: "ISSTA 2027",
     fullName: "ACM International Symposium on Software Testing and Analysis",
     area: "SE",
@@ -59,6 +62,7 @@ window.CONFERENCES = [
   },
   {
     id: "ijcai-2027",
+    ccf: "A",
     name: "IJCAI 2027",
     fullName: "36th International Joint Conference on Artificial Intelligence",
     area: "AI",
@@ -77,6 +81,7 @@ window.CONFERENCES = [
   },
   {
     id: "ccs-2027",
+    ccf: "A",
     name: "CCS 2027",
     fullName: "ACM Conference on Computer and Communications Security",
     area: "Security",
@@ -95,6 +100,7 @@ window.CONFERENCES = [
   },
   {
     id: "icwsm-2027",
+    ccf: "B",
     name: "ICWSM 2027",
     fullName: "International AAAI Conference on Web and Social Media",
     area: "Web / Social",
@@ -113,6 +119,7 @@ window.CONFERENCES = [
   },
   {
     id: "icml-2027",
+    ccf: "A",
     name: "ICML 2027",
     fullName: "International Conference on Machine Learning",
     area: "ML",
@@ -131,6 +138,7 @@ window.CONFERENCES = [
   },
   {
     id: "kdd-2027",
+    ccf: "A",
     name: "KDD 2027",
     fullName: "ACM SIGKDD Conference on Knowledge Discovery and Data Mining",
     area: "Data Mining",
@@ -149,6 +157,7 @@ window.CONFERENCES = [
   },
   {
     id: "icmr-2027",
+    ccf: "B",
     name: "ICMR 2027",
     fullName: "ACM International Conference on Multimedia Retrieval",
     area: "Multimedia",
@@ -167,6 +176,7 @@ window.CONFERENCES = [
   },
   {
     id: "mobilehci-2027",
+    ccf: "B",
     name: "MobileHCI 2027",
     fullName: "ACM International Conference on Mobile Human-Computer Interaction",
     area: "HCI",
@@ -185,6 +195,7 @@ window.CONFERENCES = [
   },
   {
     id: "icsme-2027",
+    ccf: "B",
     name: "ICSME 2027",
     fullName: "IEEE International Conference on Software Maintenance and Evolution",
     area: "SE",

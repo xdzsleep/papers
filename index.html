@@ -33,6 +33,8 @@
     <section class="controls">
       <div class="filters" id="filters">
         <button class="filter-btn active" data-filter="all">全部</button>
+        <button class="filter-btn" data-filter="ccf-a">CCF A</button>
+        <button class="filter-btn" data-filter="ccf-b">CCF B</button>
         <button class="filter-btn" data-filter="reciprocal">需互惠/注册审稿</button>
         <button class="filter-btn" data-filter="cap">有限投上限</button>
         <button class="filter-btn" data-filter="standard">无强制互惠</button>
@@ -209,10 +211,15 @@
       function getFiltered(items) {
         const q = query.trim().toLowerCase();
         return items
-          .filter((c) => currentFilter === "all" || c.policyType === currentFilter)
+          .filter((c) => {
+            if (currentFilter === "all") return true;
+            if (currentFilter === "ccf-a") return c.ccf === "A";
+            if (currentFilter === "ccf-b") return c.ccf === "B";
+            return c.policyType === currentFilter;
+          })
           .filter((c) => {
             if (!q) return true;
-            return [c.name, c.fullName, c.area, c.track, c.policyBadge, c.restrictions, c.confDates, c.repoLabel, c.repo]
+            return [c.name, c.ccf ? `ccf ${c.ccf}` : "", c.fullName, c.area, c.track, c.policyBadge, c.restrictions, c.confDates, c.repoLabel, c.repo]
               .filter(Boolean)
               .some((field) => field.toLowerCase().includes(q));
           })
@@ -263,6 +270,7 @@
                 <td>
                   <div class="conf-title">
                     <a class="conf-name" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.name)}</a>
+                    ${c.ccf ? `<span class="ccf-tag ccf-${escapeHtml(c.ccf.toLowerCase())}">CCF ${escapeHtml(c.ccf)}</span>` : ""}
                     <span class="area-tag">${escapeHtml(c.area)}</span>
                   </div>
                   <div class="conf-full">${escapeHtml(c.fullName)}</div>
