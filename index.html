@@ -56,6 +56,7 @@
             <th>关键时间（2027 周期）</th>
             <th>审稿人 / 投稿限制</th>
             <th>论文 Repo</th>
+            <th>最多可投（1 篇 ICLR · 0 投稿费）</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -284,6 +285,10 @@
                       ${localTag}
                     </div>
                   </div>
+                </td>
+                <td>
+                  <div class="date-main">${escapeHtml(c.maxSubNote || "—")}</div>
+                  <div class="policy-note" style="max-width:220px;">${escapeHtml(c.maxSubDetail || "")}</div>
                 </td>
               </tr>
             `;
