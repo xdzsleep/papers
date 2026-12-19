@@ -21,6 +21,15 @@
 
     <section class="stats" id="stats"></section>
 
+    <div class="sync-banner" id="sync-banner" hidden>
+      <span id="sync-banner-text"></span>
+      <div class="sync-banner-actions">
+        <button class="toolbar-btn primary" id="export-btn-banner">导出 data.js</button>
+        <a class="toolbar-btn" href="https://github.com/xdzsleep/papers/edit/main/data.js" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">去 GitHub 提交 ↗</a>
+        <button class="toolbar-btn" id="reset-btn">清除本地改动</button>
+      </div>
+    </div>
+
     <section class="controls">
       <div class="filters" id="filters">
         <button class="filter-btn active" data-filter="all">全部</button>
@@ -35,6 +44,7 @@
           <option value="name">按名称排序</option>
           <option value="area">按领域排序</option>
         </select>
+        <button class="toolbar-btn" id="export-btn" title="下载更新后的 data.js，提交到 GitHub 后团队全员可见">导出 data.js</button>
       </div>
     </section>
 
@@ -54,18 +64,65 @@
     </main>
 
     <footer>
-      <span>编辑 <code>data.js</code> 中的 <code>repo</code> 字段即可关联新建的论文仓库。</span>
+      <span>点击每行「+ 添加 Repo」即可在本地手动绑定；点「导出 data.js」提交到 GitHub 后所有人实时同步。</span>
       <span>数据快照：2026-12-20（具体日期与政策请以各会议官方 CFP 为准）</span>
     </footer>
+  </div>
+
+  <div class="modal-backdrop" id="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title">绑定论文 Repo</h2>
+      <p class="modal-desc" id="modal-desc"></p>
+      <form id="repo-form">
+        <label for="repo-url-input">GitHub Repo URL</label>
+        <input id="repo-url-input" type="url" placeholder="https://github.com/xdzsleep/your-paper" />
+        <label for="repo-label-input">显示名称（可选）</label>
+        <input id="repo-label-input" type="text" placeholder="例如：xdzsleep/my-paper 或论文简称" />
+        <div class="modal-footer">
+          <button type="button" class="toolbar-btn" id="modal-clear">清空</button>
+          <button type="button" class="toolbar-btn" id="modal-cancel">取消</button>
+          <button type="submit" class="toolbar-btn primary">保存</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script src="data.js"></script>
   <script>
     (function () {
-      const items = Array.isArray(window.CONFERENCES) ? window.CONFERENCES : [];
+      const STORAGE_KEY = "xdzsleep_papers_repo_overrides_v1";
+      const baseItems = Array.isArray(window.CONFERENCES) ? window.CONFERENCES : [];
       let currentFilter = "all";
       let query = "";
       let sortBy = "deadline";
+      let editingId = null;
+
+      function loadOverrides() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function saveOverrides(map) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+      }
+
+      function getItems() {
+        const overrides = loadOverrides();
+        return baseItems.map((c) => {
+          const ov = overrides[c.id];
+          if (!ov) return { ...c, isLocal: false };
+          return {
+            ...c,
+            repo: ov.repo || null,
+            repoLabel: ov.repoLabel || null,
+            isLocal: true
+          };
+        });
+      }
 
       const statsEl = document.getElementById("stats");
       const tbodyEl = document.getElementById("tbody");
@@ -73,6 +130,20 @@
       const searchEl = document.getElementById("search");
       const sortEl = document.getElementById("sort");
       const filterBtns = document.querySelectorAll(".filter-btn");
+      const syncBanner = document.getElementById("sync-banner");
+      const syncBannerText = document.getElementById("sync-banner-text");
+      const exportBtn = document.getElementById("export-btn");
+      const exportBtnBanner = document.getElementById("export-btn-banner");
+      const resetBtn = document.getElementById("reset-btn");
+
+      const modalBackdrop = document.getElementById("modal-backdrop");
+      const modalTitle = document.getElementById("modal-title");
+      const modalDesc = document.getElementById("modal-desc");
+      const repoForm = document.getElementById("repo-form");
+      const repoUrlInput = document.getElementById("repo-url-input");
+      const repoLabelInput = document.getElementById("repo-label-input");
+      const modalClear = document.getElementById("modal-clear");
+      const modalCancel = document.getElementById("modal-cancel");
 
       function daysUntil(dateStr) {
         if (!dateStr) return null;
@@ -91,7 +162,17 @@
           .replace(/"/g, "&quot;");
       }
 
-      function renderStats() {
+      function renderBanner() {
+        const count = Object.keys(loadOverrides()).length;
+        if (count === 0) {
+          syncBanner.hidden = true;
+          return;
+        }
+        syncBanner.hidden = false;
+        syncBannerText.textContent = `你有 ${count} 项本地 Repo 修改（仅当前浏览器可见），导出 data.js 并提交到 GitHub 后团队全员可见。`;
+      }
+
+      function renderStats(items) {
         const total = items.length;
         const reciprocalCount = items.filter((c) => c.policyType === "reciprocal").length;
         const linkedCount = items.filter((c) => Boolean(c.repo)).length;
@@ -119,18 +200,18 @@
           <div class="stat-card">
             <div class="stat-label">已关联论文 Repo</div>
             <div class="stat-value">${linkedCount} / ${total}</div>
-            <div class="stat-sub">新建后填入 data.js 即可</div>
+            <div class="stat-sub">可点击每行按钮手动添加</div>
           </div>
         `;
       }
 
-      function getFiltered() {
+      function getFiltered(items) {
         const q = query.trim().toLowerCase();
         return items
           .filter((c) => currentFilter === "all" || c.policyType === currentFilter)
           .filter((c) => {
             if (!q) return true;
-            return [c.name, c.fullName, c.area, c.track, c.policyBadge, c.restrictions, c.confDates]
+            return [c.name, c.fullName, c.area, c.track, c.policyBadge, c.restrictions, c.confDates, c.repoLabel, c.repo]
               .filter(Boolean)
               .some((field) => field.toLowerCase().includes(q));
           })
@@ -141,8 +222,11 @@
           });
       }
 
-      function renderTable() {
-        const rows = getFiltered();
+      function renderAll() {
+        const items = getItems();
+        renderBanner();
+        renderStats(items);
+        const rows = getFiltered(items);
         if (rows.length === 0) {
           tbodyEl.innerHTML = "";
           emptyEl.hidden = false;
@@ -163,9 +247,11 @@
               }
             }
 
-            const repoHtml = c.repo
-              ? `<a class="repo-link" href="${escapeHtml(c.repo)}" target="_blank" rel="noopener noreferrer">打开 Repo ↗</a>`
+            const localTag = c.isLocal ? `<span class="local-tag">本地</span>` : "";
+            const repoDisplay = c.repo
+              ? `<a class="repo-link" href="${escapeHtml(c.repo)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.repoLabel || "打开 Repo")} ↗</a>`
               : `<span class="repo-tbd">待创建</span>`;
+            const btnText = c.repo ? "编辑" : "+ 添加 Repo";
 
             const abstractHtml = c.abstractDeadline
               ? `<div class="date-meta">摘要截止：${escapeHtml(c.abstractDeadline)}</div>`
@@ -190,34 +276,115 @@
                   <span class="badge ${escapeHtml(c.policyType)}">${escapeHtml(c.policyBadge)}</span>
                   <div class="policy-note">${escapeHtml(c.restrictions)}</div>
                 </td>
-                <td>${repoHtml}</td>
+                <td>
+                  <div class="repo-cell">
+                    ${repoDisplay}
+                    <div class="repo-actions">
+                      <button class="repo-btn" data-edit-id="${escapeHtml(c.id)}">${btnText}</button>
+                      ${localTag}
+                    </div>
+                  </div>
+                </td>
               </tr>
             `;
           })
           .join("");
       }
 
+      function openModal(id) {
+        const item = getItems().find((c) => c.id === id);
+        if (!item) return;
+        editingId = id;
+        modalTitle.textContent = `绑定 Repo · ${item.name}`;
+        modalDesc.textContent = "先保存在当前浏览器，点页面「导出 data.js」并提交到 GitHub 后所有人可见。";
+        repoUrlInput.value = item.repo || "";
+        repoLabelInput.value = item.repoLabel || "";
+        modalBackdrop.hidden = false;
+        repoUrlInput.focus();
+      }
+
+      function closeModal() {
+        modalBackdrop.hidden = true;
+        editingId = null;
+      }
+
+      function exportDataJs() {
+        const merged = getItems().map(({ isLocal, ...rest }) => rest);
+        const content =
+          "// Edit this file to add paper repository URLs or update deadlines.\n" +
+          "// Set `repo` to a URL string (e.g. \"https://github.com/xdzsleep/my-paper\") once created.\n" +
+          "// `deadline` uses ISO date string (YYYY-MM-DD, AoE reference) for sorting & countdowns.\n\n" +
+          "window.CONFERENCES = " + JSON.stringify(merged, null, 2) + ";\n";
+        const blob = new Blob([content], { type: "application/javascript;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "data.js";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      tbodyEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-edit-id]");
+        if (btn) openModal(btn.dataset.editId);
+      });
+
+      modalCancel.addEventListener("click", closeModal);
+      modalBackdrop.addEventListener("click", (e) => {
+        if (e.target === modalBackdrop) closeModal();
+      });
+
+      modalClear.addEventListener("click", () => {
+        repoUrlInput.value = "";
+        repoLabelInput.value = "";
+      });
+
+      repoForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!editingId) return;
+        const repo = repoUrlInput.value.trim();
+        const repoLabel = repoLabelInput.value.trim();
+        const overrides = loadOverrides();
+        if (!repo && !repoLabel) {
+          delete overrides[editingId];
+        } else {
+          overrides[editingId] = { repo: repo || null, repoLabel: repoLabel || null };
+        }
+        saveOverrides(overrides);
+        closeModal();
+        renderAll();
+      });
+
+      exportBtn.addEventListener("click", exportDataJs);
+      exportBtnBanner.addEventListener("click", exportDataJs);
+
+      resetBtn.addEventListener("click", () => {
+        localStorage.removeItem(STORAGE_KEY);
+        renderAll();
+      });
+
       filterBtns.forEach((btn) => {
         btn.addEventListener("click", () => {
           filterBtns.forEach((b) => b.classList.remove("active"));
           btn.classList.add("active");
           currentFilter = btn.dataset.filter;
-          renderTable();
+          renderAll();
         });
       });
 
       searchEl.addEventListener("input", (e) => {
         query = e.target.value;
-        renderTable();
+        renderAll();
       });
 
       sortEl.addEventListener("change", (e) => {
         sortBy = e.target.value;
-        renderTable();
+        renderAll();
       });
 
-      renderStats();
-      renderTable();
+      renderAll();
     })();
   </script>
 </body>
