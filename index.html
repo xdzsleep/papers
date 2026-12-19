@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>xdzsleep · Papers</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <span class="eyebrow">xdzsleep.github.io/papers</span>
+        <h1>目标投稿会议追踪</h1>
+        <p class="subtitle">计划投稿会议、2027 截稿时间、审稿/投稿限制及对应论文仓库（持续更新）</p>
+      </div>
+      <a class="header-link" href="https://github.com/xdzsleep/papers" target="_blank" rel="noopener noreferrer">
+        GitHub 仓库 ↗
+      </a>
+    </header>
+
+    <section class="stats" id="stats"></section>
+
+    <section class="controls">
+      <div class="filters" id="filters">
+        <button class="filter-btn active" data-filter="all">全部</button>
+        <button class="filter-btn" data-filter="reciprocal">需互惠/注册审稿</button>
+        <button class="filter-btn" data-filter="cap">有限投上限</button>
+        <button class="filter-btn" data-filter="standard">无强制互惠</button>
+      </div>
+      <div class="search-wrap">
+        <input id="search" class="search-input" type="search" placeholder="搜索会议 / 领域 / 限制..." />
+        <select id="sort" class="sort-select" aria-label="排序方式">
+          <option value="deadline">按截稿时间排序</option>
+          <option value="name">按名称排序</option>
+          <option value="area">按领域排序</option>
+        </select>
+      </div>
+    </section>
+
+    <main class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>会议</th>
+            <th>关键时间（2027 周期）</th>
+            <th>审稿人 / 投稿限制</th>
+            <th>论文 Repo</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="empty" class="empty-state" hidden>没有匹配的会议。</div>
+    </main>
+
+    <footer>
+      <span>编辑 <code>data.js</code> 中的 <code>repo</code> 字段即可关联新建的论文仓库。</span>
+      <span>数据快照：2026-12-20（具体日期与政策请以各会议官方 CFP 为准）</span>
+    </footer>
+  </div>
+
+  <script src="data.js"></script>
+  <script>
+    (function () {
+      const items = Array.isArray(window.CONFERENCES) ? window.CONFERENCES : [];
+      let currentFilter = "all";
+      let query = "";
+      let sortBy = "deadline";
+
+      const statsEl = document.getElementById("stats");
+      const tbodyEl = document.getElementById("tbody");
+      const emptyEl = document.getElementById("empty");
+      const searchEl = document.getElementById("search");
+      const sortEl = document.getElementById("sort");
+      const filterBtns = document.querySelectorAll(".filter-btn");
+
+      function daysUntil(dateStr) {
+        if (!dateStr) return null;
+        const today = new Date();
+        const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const [y, m, d] = dateStr.split("-").map(Number);
+        const target = new Date(y, m - 1, d);
+        return Math.round((target - startOfToday) / 86400000);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderStats() {
+        const total = items.length;
+        const reciprocalCount = items.filter((c) => c.policyType === "reciprocal").length;
+        const linkedCount = items.filter((c) => Boolean(c.repo)).length;
+        const upcoming = items
+          .map((c) => ({ ...c, diff: daysUntil(c.deadline) }))
+          .filter((c) => c.diff !== null && c.diff >= 0)
+          .sort((a, b) => a.diff - b.diff)[0];
+
+        statsEl.innerHTML = `
+          <div class="stat-card">
+            <div class="stat-label">计划会议总数</div>
+            <div class="stat-value">${total}</div>
+            <div class="stat-sub">覆盖 AI / NLP / SE / DB / 安全等</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">最近截稿</div>
+            <div class="stat-value">${upcoming ? escapeHtml(upcoming.name) : "—"}</div>
+            <div class="stat-sub">${upcoming ? `${upcoming.deadlineLabel} · D-${upcoming.diff}` : "暂无即将到期"}</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">需互惠 / 注册审稿</div>
+            <div class="stat-value">${reciprocalCount}</div>
+            <div class="stat-sub">投稿前需提前确认合格审稿人</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">已关联论文 Repo</div>
+            <div class="stat-value">${linkedCount} / ${total}</div>
+            <div class="stat-sub">新建后填入 data.js 即可</div>
+          </div>
+        `;
+      }
+
+      function getFiltered() {
+        const q = query.trim().toLowerCase();
+        return items
+          .filter((c) => currentFilter === "all" || c.policyType === currentFilter)
+          .filter((c) => {
+            if (!q) return true;
+            return [c.name, c.fullName, c.area, c.track, c.policyBadge, c.restrictions, c.confDates]
+              .filter(Boolean)
+              .some((field) => field.toLowerCase().includes(q));
+          })
+          .sort((a, b) => {
+            if (sortBy === "name") return a.name.localeCompare(b.name);
+            if (sortBy === "area") return a.area.localeCompare(b.area) || a.name.localeCompare(b.name);
+            return (a.deadline || "9999-12-31").localeCompare(b.deadline || "9999-12-31");
+          });
+      }
+
+      function renderTable() {
+        const rows = getFiltered();
+        if (rows.length === 0) {
+          tbodyEl.innerHTML = "";
+          emptyEl.hidden = false;
+          return;
+        }
+        emptyEl.hidden = true;
+        tbodyEl.innerHTML = rows
+          .map((c) => {
+            const diff = daysUntil(c.deadline);
+            let countdownHtml = "";
+            if (diff !== null) {
+              if (diff > 0) {
+                countdownHtml = `<span class="countdown ${diff <= 21 ? "urgent" : ""}">D-${diff}</span>`;
+              } else if (diff === 0) {
+                countdownHtml = `<span class="countdown urgent">今天</span>`;
+              } else {
+                countdownHtml = `<span class="countdown">已过 ${Math.abs(diff)} 天</span>`;
+              }
+            }
+
+            const repoHtml = c.repo
+              ? `<a class="repo-link" href="${escapeHtml(c.repo)}" target="_blank" rel="noopener noreferrer">打开 Repo ↗</a>`
+              : `<span class="repo-tbd">待创建</span>`;
+
+            const abstractHtml = c.abstractDeadline
+              ? `<div class="date-meta">摘要截止：${escapeHtml(c.abstractDeadline)}</div>`
+              : "";
+
+            return `
+              <tr>
+                <td>
+                  <div class="conf-title">
+                    <a class="conf-name" href="${escapeHtml(c.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(c.name)}</a>
+                    <span class="area-tag">${escapeHtml(c.area)}</span>
+                  </div>
+                  <div class="conf-full">${escapeHtml(c.fullName)}</div>
+                  <div class="conf-track">${escapeHtml(c.track)}</div>
+                </td>
+                <td>
+                  <div class="date-main">${escapeHtml(c.deadlineLabel)}${countdownHtml}</div>
+                  ${abstractHtml}
+                  <div class="date-meta">会议：${escapeHtml(c.confDates)}</div>
+                </td>
+                <td>
+                  <span class="badge ${escapeHtml(c.policyType)}">${escapeHtml(c.policyBadge)}</span>
+                  <div class="policy-note">${escapeHtml(c.restrictions)}</div>
+                </td>
+                <td>${repoHtml}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          filterBtns.forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentFilter = btn.dataset.filter;
+          renderTable();
+        });
+      });
+
+      searchEl.addEventListener("input", (e) => {
+        query = e.target.value;
+        renderTable();
+      });
+
+      sortEl.addEventListener("change", (e) => {
+        sortBy = e.target.value;
+        renderTable();
+      });
+
+      renderStats();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>
